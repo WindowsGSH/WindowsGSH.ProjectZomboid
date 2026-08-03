@@ -1,0 +1,146 @@
+{
+  "id": "project-zomboid",
+  "name": "Project Zomboid Dedicated Server",
+  "version": "1.1.0",
+  "author": "Shenniko",
+  "description": "WindowsGSH module for Project Zomboid dedicated servers.",
+  "url": "https://github.com/WindowsGSH/WindowsGSH.ProjectZomboid",
+  "homepage": "https://projectzomboid.com/",
+  "repository": "https://github.com/WindowsGSH/WindowsGSH.ProjectZomboid",
+  "sourceUrl": "https://github.com/WindowsGSH/WindowsGSH.ProjectZomboid",
+  "color": "#5B6B59",
+  "moduleApiVersion": "1.0",
+  "minimumWindowsGshVersion": "0.1.0",
+  "type": "csharp",
+  "entry": "WindowsGSH.Modules.ProjectZomboid.ProjectZomboidModule",
+  "steam": {
+    "appId": "380870",
+    "anonymous": true,
+    "validate": true
+  },
+  "entryPoints": {
+    "start": "StartServer64.bat",
+    "processNames": [
+      "java",
+      "ProjectZomboid64"
+    ]
+  },
+  "runtime": {
+    "allowsEmbeddedConsole": true,
+    "portIncrements": 10,
+    "queryProtocol": "process",
+    "defaultArguments": ""
+  },
+  "capabilities": {
+    "directConnection": true
+  },
+  "configFields": [
+    {
+      "key": "server.profile",
+      "label": "Server Profile",
+      "type": "Text",
+      "defaultValue": "servertest",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "server.name",
+      "label": "Public Server Name",
+      "type": "Text",
+      "defaultValue": "Project Zomboid Server",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "server.password",
+      "label": "Join Password",
+      "type": "Password",
+      "defaultValue": "",
+      "group": "Server"
+    },
+    {
+      "key": "server.maxPlayers",
+      "label": "Max Players",
+      "type": "Number",
+      "defaultValue": 16,
+      "required": true,
+      "minimum": 1,
+      "maximum": 100,
+      "group": "Server"
+    },
+    {
+      "key": "server.public",
+      "label": "List Publicly",
+      "type": "Boolean",
+      "defaultValue": true,
+      "group": "Server"
+    },
+    {
+      "key": "network.port",
+      "label": "Game Port",
+      "type": "Port",
+      "defaultValue": 16261,
+      "required": true,
+      "minimum": 1,
+      "maximum": 65535,
+      "group": "Network"
+    },
+    {
+      "key": "gameplay.pvp",
+      "label": "Enable PvP",
+      "type": "Boolean",
+      "defaultValue": true,
+      "group": "Gameplay"
+    },
+    {
+      "key": "gameplay.pauseEmpty",
+      "label": "Pause When Empty",
+      "type": "Boolean",
+      "defaultValue": true,
+      "group": "Gameplay"
+    },
+    {
+      "key": "gameplay.lootRespawnHours",
+      "label": "Loot Respawn (game hours)",
+      "type": "Number",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 8760,
+      "group": "Gameplay",
+      "description": "Use 0 to disable loot respawning."
+    },
+    {
+      "key": "gameplay.safehouseTrespass",
+      "label": "Allow Safehouse Trespass",
+      "type": "Boolean",
+      "defaultValue": true,
+      "group": "Gameplay"
+    }
+  ],
+  "ports": [
+    {
+      "id": "game",
+      "name": "Game Port",
+      "protocol": "udp",
+      "configField": "network.port",
+      "required": true
+    },
+    {
+      "id": "steam",
+      "name": "Steam Port",
+      "protocol": "udp",
+      "fixedValue": 8766,
+      "required": true
+    }
+  ],
+  "backupTargets": [
+    {
+      "key": "zomboid-data",
+      "label": "Zomboid Configuration and Saves",
+      "path": "Zomboid",
+      "type": "directory",
+      "required": true
+    }
+  ],
+  "addons": []
+}

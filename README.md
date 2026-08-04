@@ -15,18 +15,24 @@ This module installs, configures, starts, imports, and backs up Project Zomboid 
 WindowsGSH installs anonymous SteamCMD app `380870` and launches the vendor-provided `StartServer64.bat`. The default Steam branch remains stable; this module does not silently select Build 42's unstable branch.
 
 ## Configuration
-WindowsGSH uses `-cachedir=<install>/Zomboid` and `-servername=<profile>`. It preserves unknown keys in `Zomboid/Server/<profile>.ini` while managing `PublicName`, `Password`, `DefaultPort`, `MaxPlayers`, and `Public`. Profile names accept only letters, numbers, hyphens, and underscores.
+WindowsGSH uses `-cachedir=<install>/Zomboid`, `-servername=<profile>`, and Project Zomboid's `-adminpassword` startup option. Set **Administrator Password** before the first start so the server can create its `admin` account without stopping at an interactive prompt. This is separate from **Join Password**.
+
+The administrator password accepts letters, numbers, and `- _ . @ # + =`; the restricted character set prevents command-shell characters from being interpreted by the vendor batch launcher. WindowsGSH preserves unknown keys in `Zomboid/Server/<profile>.ini` while managing `PublicName`, `Password`, `DefaultPort`, `UDPPort`, `SteamPort1`, `SteamPort2`, `UPnP`, `MaxPlayers`, and `Public`. Profile names accept only letters, numbers, hyphens, and underscores.
 
 ## Networking
 | Purpose | Default | Protocol | Exposure |
 | --- | ---: | --- | --- |
 | Game traffic | `16261` | UDP | Public; eligible for firewall/UPnP guidance |
-| Steam service | `8766` | UDP | Public; eligible for firewall/UPnP guidance |
+| Direct connection | `16262` | UDP | Public; eligible for firewall/UPnP guidance |
+| Steam service 1 | `8766` | UDP | Public; eligible for firewall/UPnP guidance |
+| Steam service 2 | `8767` | UDP | Public; eligible for firewall/UPnP guidance |
 
-Build 42 may require additional per-player or service ports; capture current listening sockets before expanding declarations.
+The module writes all four ports into the selected profile's INI. **Enable UPnP Port Forwarding** allows Project Zomboid to ask a compatible router to create mappings; it defaults to disabled. UPnP does not work on every network and is not a substitute for checking firewall and router rules. Build 42 behavior should still be verified with listening-socket captures.
 
 ## Query, console, and administration
 WindowsGSH currently reports supervised process state. A2S/RCON is not claimed. Output is redirected, but interactive command delivery and save-safe `quit` handling remain unproven.
+
+Project Zomboid receives the administrator password as its documented startup argument. Do not post startup command lines or first-run logs without checking that credentials have been removed.
 
 ## Files and backups
 - Launcher: `StartServer64.bat`
@@ -39,12 +45,15 @@ WindowsGSH currently reports supervised process state. A2S/RCON is not claimed. 
 - Import does not execute or trust historical batch-file arguments.
 - Forced termination may be required until console shutdown is proven.
 - Build 42 remains an explicitly selected unstable Steam branch and is not configured by this first version.
+- The vendor `StartServer64.bat` currently controls Java heap size; this module does not rewrite the vendor batch file.
 
 ## Beta verification checklist
 - [ ] Install and update the current stable depot and verify `StartServer64.bat`.
+- [ ] Complete a first start with a new administrator password and confirm no interactive password prompt remains.
 - [ ] Round-trip managed INI values while preserving unknown keys.
 - [ ] Start, attach, restart WindowsGSH, stop, and confirm save integrity.
 - [ ] Verify remote joining and capture stable/Build 42 listening sockets.
+- [ ] Test UPnP enabled and disabled, including the no-compatible-gateway fallback message.
 - [ ] Test direct and WindowsGSM `serverfiles` imports with Copy and Adopt.
 - [ ] Back up and restore a disposable world, database, and modded server.
 

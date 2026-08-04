@@ -1,7 +1,7 @@
 {
   "id": "project-zomboid",
   "name": "Project Zomboid Dedicated Server",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Shenniko",
   "description": "WindowsGSH module for Project Zomboid dedicated servers.",
   "url": "https://github.com/WindowsGSH/WindowsGSH.ProjectZomboid",
@@ -59,6 +59,15 @@
       "group": "Server"
     },
     {
+      "key": "admin.password",
+      "label": "Administrator Password",
+      "type": "Password",
+      "defaultValue": "",
+      "required": true,
+      "group": "Security",
+      "description": "Required by Project Zomboid when creating the administrator account. This is separate from the player join password."
+    },
+    {
       "key": "server.maxPlayers",
       "label": "Max Players",
       "type": "Number",
@@ -84,6 +93,44 @@
       "minimum": 1,
       "maximum": 65535,
       "group": "Network"
+    },
+    {
+      "key": "network.directPort",
+      "label": "Direct Connection Port",
+      "type": "Port",
+      "defaultValue": 16262,
+      "required": true,
+      "minimum": 1,
+      "maximum": 65535,
+      "group": "Network"
+    },
+    {
+      "key": "network.steamPort1",
+      "label": "Steam Port 1",
+      "type": "Port",
+      "defaultValue": 8766,
+      "required": true,
+      "minimum": 1,
+      "maximum": 65535,
+      "group": "Network"
+    },
+    {
+      "key": "network.steamPort2",
+      "label": "Steam Port 2",
+      "type": "Port",
+      "defaultValue": 8767,
+      "required": true,
+      "minimum": 1,
+      "maximum": 65535,
+      "group": "Network"
+    },
+    {
+      "key": "network.upnp",
+      "label": "Enable UPnP Port Forwarding",
+      "type": "Boolean",
+      "defaultValue": false,
+      "group": "Network",
+      "description": "Allows Project Zomboid to request router port forwarding. Leave disabled when forwarding ports manually or when UPnP is unavailable."
     },
     {
       "key": "gameplay.pvp",
@@ -127,9 +174,23 @@
     },
     {
       "id": "steam",
-      "name": "Steam Port",
+      "name": "Steam Port 1",
       "protocol": "udp",
-      "fixedValue": 8766,
+      "configField": "network.steamPort1",
+      "required": true
+    },
+    {
+      "id": "direct",
+      "name": "Direct Connection Port",
+      "protocol": "udp",
+      "configField": "network.directPort",
+      "required": true
+    },
+    {
+      "id": "steam-secondary",
+      "name": "Steam Port 2",
+      "protocol": "udp",
+      "configField": "network.steamPort2",
       "required": true
     }
   ],

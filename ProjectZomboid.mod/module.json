@@ -63,7 +63,6 @@
       "label": "Administrator Password",
       "type": "Password",
       "defaultValue": "",
-      "required": true,
       "group": "Security",
       "description": "Required by Project Zomboid when creating the administrator account. This is separate from the player join password."
     },

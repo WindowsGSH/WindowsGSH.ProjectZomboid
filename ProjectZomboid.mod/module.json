@@ -1,7 +1,7 @@
 {
   "id": "project-zomboid",
   "name": "Project Zomboid Dedicated Server",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "Shenniko",
   "description": "WindowsGSH module for Project Zomboid dedicated servers.",
   "url": "https://github.com/WindowsGSH/WindowsGSH.ProjectZomboid",

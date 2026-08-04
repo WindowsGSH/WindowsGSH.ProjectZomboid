@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using WindowsGSH.Core.Modules;
 using WindowsGSH.Core.Query;
 using WindowsGSH.Core.Servers;
@@ -8,6 +9,7 @@ namespace WindowsGSH.Modules.ProjectZomboid;
 
 public sealed class ProjectZomboidModule : IGameServerModule, IManifestBackedModule, IModuleExistingServerImportCapability, IModulePortCapability
 {
+    private static readonly Regex CommandTokenPattern = new("\"([^\"]*)\"|(\\S+)", RegexOptions.Compiled);
     private ModuleManifest? _manifest;
     private string _moduleDirectory = AppContext.BaseDirectory;
     private ModuleManifest Manifest => _manifest ??= ModuleManifest.Load(Path.Combine(_moduleDirectory, "module.json"));
@@ -34,11 +36,13 @@ public sealed class ProjectZomboidModule : IGameServerModule, IManifestBackedMod
         cancellationToken.ThrowIfCancellationRequested();
         WriteSettings(instance);
         var batch = Path.Combine(instance.InstallPath, Runtime.StartPath);
-        var info = new ProcessStartInfo { FileName = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe", WorkingDirectory = instance.InstallPath, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        info.ArgumentList.Add("/d");
-        info.ArgumentList.Add("/s");
-        info.ArgumentList.Add("/c");
-        info.ArgumentList.Add(batch);
+        var invocation = ReadJavaInvocation(batch, instance.InstallPath);
+        var info = new ProcessStartInfo { FileName = invocation.ExecutablePath, WorkingDirectory = instance.InstallPath, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var argument in invocation.Arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
         info.ArgumentList.Add($"-cachedir={Path.Combine(instance.InstallPath, "Zomboid")}");
         info.ArgumentList.Add($"-servername={Profile(instance)}");
         info.ArgumentList.Add("-adminpassword");
@@ -110,6 +114,58 @@ public sealed class ProjectZomboidModule : IGameServerModule, IManifestBackedMod
     }
 
     private string Resolve(string path) { var source = Path.GetFullPath(path); if (File.Exists(Path.Combine(source, Runtime.StartPath))) return source; var files = Path.Combine(source, "serverfiles"); return File.Exists(Path.Combine(files, Runtime.StartPath)) ? files : source; }
+    private static JavaInvocation ReadJavaInvocation(string batchPath, string installPath)
+    {
+        if (!File.Exists(batchPath)) throw new FileNotFoundException("Project Zomboid StartServer64.bat was not found.", batchPath);
+
+        string? classpath = null;
+        string[]? command = null;
+        foreach (var rawLine in File.ReadLines(batchPath))
+        {
+            var line = rawLine.Trim();
+            if (line.StartsWith("SET PZ_CLASSPATH=", StringComparison.OrdinalIgnoreCase))
+            {
+                classpath = line[(line.IndexOf('=') + 1)..].Trim();
+                continue;
+            }
+
+            var tokens = CommandTokenPattern.Matches(line)
+                .Select(match => match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value)
+                .ToArray();
+            if (tokens.Length > 0 && string.Equals(Path.GetFileName(tokens[0]), "java.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                command = tokens;
+                break;
+            }
+        }
+
+        if (command == null) throw new InvalidDataException("StartServer64.bat does not contain a direct java.exe launch command.");
+
+        var executablePath = Path.GetFullPath(Path.Combine(installPath, command[0]));
+        var normalizedInstallPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(installPath));
+        if (!executablePath.StartsWith(normalizedInstallPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(Path.GetFileName(executablePath), "java.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException("StartServer64.bat references a Java executable outside the server installation.");
+        }
+
+        if (!File.Exists(executablePath)) throw new FileNotFoundException("Project Zomboid's bundled java.exe was not found.", executablePath);
+
+        var arguments = command.Skip(1)
+            .Where(argument => !string.Equals(argument, "%1", StringComparison.OrdinalIgnoreCase) && !string.Equals(argument, "%2", StringComparison.OrdinalIgnoreCase))
+            .Select(argument => string.Equals(argument, "%PZ_CLASSPATH%", StringComparison.OrdinalIgnoreCase)
+                ? classpath ?? throw new InvalidDataException("StartServer64.bat uses PZ_CLASSPATH without defining it.")
+                : argument)
+            .ToArray();
+        if (arguments.Any(argument => argument.Contains('%', StringComparison.Ordinal)))
+        {
+            throw new InvalidDataException("StartServer64.bat contains an unsupported environment-variable argument in its Java command.");
+        }
+
+        return new JavaInvocation(executablePath, arguments);
+    }
+
+    private sealed record JavaInvocation(string ExecutablePath, IReadOnlyList<string> Arguments);
     private static string Profile(ServerInstance instance) { var value = Get(instance.Settings, "server.profile", "servertest"); if (value.Length > 64 || value.Any(c => !char.IsLetterOrDigit(c) && c is not '-' and not '_')) throw new InvalidDataException("Server Profile may contain only letters, numbers, hyphens, and underscores."); return value; }
     private static string AdminPassword(ServerInstance instance)
     {
